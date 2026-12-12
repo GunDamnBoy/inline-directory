@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.kenny.inline-weekly</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>/Users/macmini/inline-directory/run_weekly.sh</string></array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PY</key><string>/Users/macmini/miniforge3/bin/python3</string>
+    <key>PATH</key><string>/Users/macmini/miniforge3/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
+  </dict>
+  <!-- 每週一 04:17（台北時間）執行 -->
+  <key>StartCalendarInterval</key>
+  <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>17</integer></dict>
+  <key>StandardOutPath</key><string>/Users/macmini/inline-directory/logs/launchd.out</string>
+  <key>StandardErrorPath</key><string>/Users/macmini/inline-directory/logs/launchd.err</string>
+</dict>
+</plist>

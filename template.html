@@ -485,6 +485,7 @@ async function initMap() {
   ({ AdvancedMarkerElement: AdvMarker } = await google.maps.importLibrary("marker"));
   map = new GMap($("map"), { center: { lat: 23.75, lng: 120.95 }, zoom: 7, mapId: "DEMO_MAP_ID", colorScheme: "DARK",
     gestureHandling: "greedy", clickableIcons: false, streetViewControl: false, mapTypeControl: false, fullscreenControl: false });
+  map.fitBounds({ south: 21.85, west: 119.4, north: 25.35, east: 122.05 }, 16);
   infoWin = new InfoWindow();
   clusterer = new markerClusterer.MarkerClusterer({ map, renderer: {
     render: ({ count, position }) => {
