@@ -1,0 +1,187 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>inline 訂位餐廳名錄</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e5e3de;--acc:#c2410c}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:20px 16px 8px;max-width:1100px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mute);font-size:13px}
+.bar{position:sticky;top:0;background:var(--bg);padding:10px 16px;max-width:1100px;margin:auto;display:grid;
+grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:8px;z-index:5;border-bottom:1px solid var(--line)}
+@media(max-width:760px){.bar{grid-template-columns:1fr 1fr}.bar input,.views{grid-column:1/-1}}
+input,select{font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
+.views{display:flex;gap:4px}
+.views button{flex:1;font:inherit;font-size:14px;padding:9px 14px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;white-space:nowrap}
+.views button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{max-width:1100px;margin:auto;padding:8px 16px 40px}
+.count{color:var(--mute);font-size:13px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;min-height:30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;display:flex;gap:12px;align-items:center}
+.info{flex:1;min-width:0}.name{font-weight:600;font-size:16px}
+.loc{color:var(--mute);font-size:13px;margin-top:2px}
+.addr{color:var(--mute);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tags{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:#f0eee9;color:#444}
+.tag.award{background:#fdebd3;color:#9a3412}
+.acts{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+a.book{background:var(--acc);color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-size:14px}
+.rbtn{font:inherit;font-size:12px;padding:4px 8px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--ink)}
+.rate{font-size:12px;text-align:right}
+.rlink{color:var(--ink);font-weight:600;text-decoration:none}
+.src{display:block;color:var(--mute);font-size:10px}
+button.more,button.near{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer}
+button.more{display:block;margin:16px auto;padding:10px 20px}
+button.near{padding:5px 12px;font-size:13px}
+#map{height:calc(100vh - 150px);min-height:420px;border-radius:10px;border:1px solid var(--line);display:none}
+.iw{max-width:260px}.iw .addr{white-space:normal}
+.iw .acts{flex-direction:row;align-items:center;justify-content:space-between;margin-top:10px}
+.me{width:16px;height:16px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 1px #2563eb}
+</style></head><body>
+<header><h1>inline 訂位餐廳名錄</h1>
+<div class="sub">資料更新：__UPDATED__ · 共 __TOTAL__ 家 · 來源：dining.inline.app 公開分類頁</div></header>
+<div class="bar"><input id="q" placeholder="搜尋店名或地址"><select id="city"></select>
+<select id="dist"></select><select id="cat"></select><select id="award"></select>
+<div class="views"><button id="vList" class="on">列表</button><button id="vMap">地圖</button></div></div>
+<main><div class="count"><span id="count"></span><button class="near" id="near" hidden>我附近</button></div>
+<div id="map"></div><div id="list"></div><button class="more" id="more">顯示更多</button></main>
+<script src="https://cdn.jsdelivr.net/npm/@googlemaps/markerclusterer@2/dist/index.min.js"></script>
+<script>
+const DATA = __DATA__;
+const MAPS_KEY = "__MAPS_KEY__";
+const $ = id => document.getElementById(id);
+const uniq = a => [...new Set(a)].filter(Boolean).sort((x, y) => x.localeCompare(y, "zh-Hant"));
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+function fill(sel, label, vals) { sel.innerHTML = ""; sel.add(new Option(label, "")); vals.forEach(v => sel.add(new Option(v, v))); }
+fill($("city"), "全部縣市", uniq(DATA.map(r => r.city)));
+fill($("cat"), "全部類別", uniq(DATA.flatMap(r => r.cats)));
+fill($("award"), "全部獎項", uniq(DATA.flatMap(r => r.awards)));
+function fillDist() { const c = $("city").value; fill($("dist"), "全部行政區", uniq(DATA.filter(r => !c || r.city === c).map(r => r.dist))); }
+fillDist();
+
+let mapsReady = null;
+function loadMaps() {
+  if (mapsReady) return mapsReady;
+  mapsReady = new Promise((res, rej) => {
+    window.__initMaps = res;
+    const s = document.createElement("script");
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${MAPS_KEY}&v=weekly&language=zh-TW&region=TW&loading=async&callback=__initMaps`;
+    s.async = true; s.onerror = rej; document.head.append(s);
+  });
+  return mapsReady;
+}
+const ratingCache = {};
+async function fetchRating(pid) {
+  if (ratingCache[pid]) return ratingCache[pid];
+  await loadMaps();
+  const { Place } = await google.maps.importLibrary("places");
+  const p = new Place({ id: pid, requestedLanguage: "zh-TW" });
+  await p.fetchFields({ fields: ["rating", "userRatingCount", "googleMapsURI"] });
+  return ratingCache[pid] = { rating: p.rating, count: p.userRatingCount, uri: p.googleMapsURI };
+}
+function ratingButton(r) {
+  const wrap = el("span", "rate");
+  if (!r.pid) return wrap;
+  const btn = el("button", "rbtn", "Google 評分");
+  btn.onclick = async e => {
+    e.stopPropagation(); btn.disabled = true; btn.textContent = "查詢中…";
+    try {
+      const x = await fetchRating(r.pid);
+      const a = el("a", "rlink", x.rating ? `★ ${x.rating.toFixed(1)}（${(x.count || 0).toLocaleString()}）` : "尚無評分");
+      a.href = x.uri || `https://www.google.com/maps/place/?q=place_id:${r.pid}`; a.target = "_blank"; a.rel = "noopener";
+      wrap.replaceChildren(a, el("span", "src", "Google Maps"));
+    } catch (err) { btn.textContent = "查詢失敗"; console.error(err); }
+  };
+  wrap.append(btn); return wrap;
+}
+function details(r) {
+  const info = el("div", "info");
+  info.append(el("div", "name", r.name), el("div", "loc", [r.city, r.dist].filter(Boolean).join(" ")), el("div", "addr", r.addr));
+  const t = el("div", "tags");
+  r.awards.forEach(x => t.append(el("span", "tag award", x)));
+  r.cats.forEach(x => t.append(el("span", "tag", x)));
+  info.append(t); return info;
+}
+function actions(r) {
+  const acts = el("div", "acts");
+  const b = el("a", "book", "訂位"); b.href = r.url; b.target = "_blank"; b.rel = "noopener";
+  acts.append(b, ratingButton(r)); return acts;
+}
+
+let shown = 100, rows = [], mode = "list";
+function apply() {
+  const q = $("q").value.trim().toLowerCase(), c = $("city").value, d = $("dist").value, k = $("cat").value, w = $("award").value;
+  rows = DATA.filter(r => (!c || r.city === c) && (!d || r.dist === d) && (!k || r.cats.includes(k)) &&
+    (!w || r.awards.includes(w)) && (!q || (r.name + r.addr).toLowerCase().includes(q)));
+  shown = 100; render();
+}
+function render() {
+  if (mode === "map") { renderMap().catch(err => { $("count").textContent = "地圖載入失敗"; console.error(err); }); return; }
+  const L = $("list"); L.innerHTML = "";
+  rows.slice(0, shown).forEach(r => { const card = el("div", "card"); card.append(details(r), actions(r)); L.append(card); });
+  $("count").textContent = `符合 ${rows.length} 家`;
+  $("more").style.display = rows.length > shown ? "block" : "none";
+}
+
+let map, infoWin, clusterer, AdvMarker, meMarker, lastKey = null;
+const markers = new Map();
+async function initMap() {
+  await loadMaps();
+  const { Map: GMap, InfoWindow } = await google.maps.importLibrary("maps");
+  ({ AdvancedMarkerElement: AdvMarker } = await google.maps.importLibrary("marker"));
+  map = new GMap($("map"), { center: { lat: 23.7, lng: 120.95 }, zoom: 7, mapId: "DEMO_MAP_ID",
+    gestureHandling: "greedy", clickableIcons: false, streetViewControl: false, mapTypeControl: false });
+  infoWin = new InfoWindow();
+  clusterer = new markerClusterer.MarkerClusterer({ map });
+}
+function markerFor(r) {
+  let m = markers.get(r.url);
+  if (!m) {
+    m = new AdvMarker({ position: { lat: r.lat, lng: r.lng }, title: r.name });
+    m.addListener("click", () => {
+      const box = el("div", "iw"); box.append(details(r), actions(r));
+      infoWin.setContent(box); infoWin.open({ map, anchor: m });
+    });
+    markers.set(r.url, m);
+  }
+  return m;
+}
+async function renderMap() {
+  if (!map) await initMap();
+  const pts = rows.filter(r => r.lat != null);
+  clusterer.clearMarkers();
+  clusterer.addMarkers(pts.map(markerFor));
+  $("count").textContent = `地圖上 ${pts.length} 家` + (rows.length > pts.length ? `（另有 ${rows.length - pts.length} 家沒有座標）` : "");
+  const key = ["q", "city", "dist", "cat", "award"].map(id => $(id).value).join("|");
+  if (key !== lastKey && key !== "||||" && pts.length) {
+    const b = new google.maps.LatLngBounds(); pts.forEach(r => b.extend({ lat: r.lat, lng: r.lng }));
+    map.fitBounds(b); if (pts.length === 1) map.setZoom(16);
+  }
+  lastKey = key;
+}
+function setMode(m) {
+  mode = m;
+  $("vList").classList.toggle("on", m === "list"); $("vMap").classList.toggle("on", m === "map");
+  $("list").style.display = m === "list" ? "" : "none";
+  $("map").style.display = m === "map" ? "block" : "none";
+  $("more").style.display = "none";
+  $("near").hidden = m !== "map";
+  render();
+}
+$("near").addEventListener("click", () => {
+  if (!navigator.geolocation) { $("count").textContent = "這個瀏覽器不支援定位"; return; }
+  navigator.geolocation.getCurrentPosition(p => {
+    const pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+    map.setCenter(pos); map.setZoom(15);
+    if (!meMarker) meMarker = new AdvMarker({ map, position: pos, content: el("div", "me"), title: "你的位置" });
+    else meMarker.position = pos;
+  }, () => { $("count").textContent = "無法取得位置，請確認瀏覽器已允許定位"; });
+});
+let timer;
+$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(apply, 300); });
+$("city").addEventListener("change", () => { fillDist(); apply(); });
+["dist", "cat", "award"].forEach(id => $(id).addEventListener("change", apply));
+$("more").addEventListener("click", () => { shown += 100; render(); });
+$("vList").addEventListener("click", () => setMode("list"));
+$("vMap").addEventListener("click", () => setMode("map"));
+apply();
+</script></body></html>
