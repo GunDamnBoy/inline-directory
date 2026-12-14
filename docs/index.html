@@ -73,6 +73,10 @@ a{color:inherit}
   text-underline-offset:3px;cursor:pointer}
 .reset[hidden]{display:none}
 .credit{margin-top:auto;font-size:12px;color:var(--mist);line-height:1.7}
+.avail{display:block;border:1px solid rgba(255,200,87,.55);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--rice);transition:background .15s,border-color .15s}
+.avail:hover,.avail:focus-visible{background:rgba(255,200,87,.08);border-color:var(--lamp)}
+.avail b{display:block;color:var(--lamp);font-weight:600;font-size:14.5px}
+.avail span{display:block;color:var(--mist);font-size:12.5px;margin-top:3px;line-height:1.5}
 
 /* ── 工具列 ── */
 .toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:18px max(40px,calc(100% - 940px)) 18px 40px;
@@ -207,6 +211,7 @@ a{color:inherit}
       </div>
       <div class="group"><h2>類別</h2><div class="chips" id="cats"></div></div>
       <button class="reset" id="reset" hidden>清除所有篩選</button>
+      <a class="avail" id="avail" href="https://dining.inline.app/zh-tw/" target="_blank" rel="noopener"><b id="availTitle">到 inline 依日期時段找空位</b><span>在 inline 官網選日期、時段和人數，看即時可訂的餐廳。</span></a>
     </section>
 
     <p class="credit">店家名單來自 inline 公開的餐廳頁面，每週更新。評分與地圖由 Google 提供，點了才查詢。</p>
@@ -273,6 +278,16 @@ fill($("award"), "全部獎項", uniq(DATA.flatMap(r => r.awards)));
 function fillDist() { fill($("dist"), "全部行政區", uniq(DATA.filter(r => !state.city || r.city === state.city).map(r => r.dist))); state.dist = $("dist").value; }
 fillDist();
 
+const CITY_SLUG = {"臺北市":"taipei","新北市":"new-taipei","桃園市":"taoyuan","臺中市":"taichung","臺南市":"tainan","高雄市":"kaohsiung",
+  "基隆市":"keelung","新竹市":"hsinchu-city","新竹縣":"hsinchu-county","苗栗縣":"miaoli-county","彰化縣":"changhua-county","南投縣":"nantou-county",
+  "雲林縣":"yunlin-county","嘉義市":"chiayi-city","嘉義縣":"chiayi-county","屏東縣":"pingtung-county","宜蘭縣":"yilan-county","花蓮縣":"hualien-county",
+  "臺東縣":"taitung-county","澎湖縣":"penghu-county","金門縣":"kinmen-county","連江縣":"lienchiang-county"};
+/* 空位要看 inline 官網的即時資料：依目前選的縣市，連到 inline 對應的縣市頁 */
+function updateAvail() {
+  const slug = CITY_SLUG[state.city];
+  $("avail").href = slug ? `https://dining.inline.app/zh-tw/region/tw/${slug}/` : "https://dining.inline.app/zh-tw/";
+  $("availTitle").textContent = slug ? `到 inline 找${state.city}的空位` : "到 inline 依日期時段找空位";
+}
 function apply() {
   const q = state.q.trim().toLowerCase();
   rows = DATA.filter(r => (!state.city || r.city === state.city) && (!state.dist || r.dist === state.dist) &&
@@ -282,6 +297,7 @@ function apply() {
   $("nActive").textContent = n || "";
   $("reset").hidden = !(n || q);
   renderActive();
+  updateAvail();
   island.update();
   render();
 }

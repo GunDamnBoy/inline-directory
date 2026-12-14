@@ -50,11 +50,11 @@ fresh = (date.today() - timedelta(days=30)).isoformat()
 maps_key = (Path.home() / ".config/inline-directory/browser_key").read_text().strip()
 
 latest = max((r.get("last_seen", "") for r in db.values()), default="")
-keep_from = (date.fromisoformat(latest) - timedelta(days=14)).isoformat() if latest else ""
+keep_from = (date.fromisoformat(latest) - timedelta(days=56)).isoformat() if latest else ""
 rows, unknown, unmapped, dropped = [], [], set(), 0
 for key, r in db.items():
     if r.get("last_seen", "") < keep_from:
-        dropped += 1  # 連續兩週以上沒出現在 inline 公開頁面，視為下架
+        dropped += 1  # 連續 8 週沒出現在 inline 公開頁面，視為下架（分類頁每週輪替，短期沒出現不代表下架）
         continue
     t = r["tags"]
     city, dist = city_district(r["address"], t.get("city", []))
