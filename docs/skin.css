@@ -13,3 +13,5 @@
 .pin{width:14px;height:14px;background:#e8352e;border-color:#fff;box-shadow:0 1px 5px rgba(74,10,30,.5)}.pin.award{background:#ffbe0b;border-color:#4a0a1e;box-shadow:0 1px 5px rgba(74,10,30,.5)}.cluster{background:#e8352e;color:#fff;box-shadow:0 0 0 5px rgba(232,53,46,.25)}
 @media(max-width:860px){.panel{padding:44px 18px 8px}.title{font-size:29px}.filters{background:#fff3f3;border:0;border-radius:0;box-shadow:0 -12px 40px rgba(74,10,30,.3)}.scrim{background:rgba(74,10,30,.5)}.toolbar{padding:12px 18px}.list{padding:0 18px 60px}.row h3{font-size:20px}.addr{font-size:14px;white-space:normal}.book{padding:0 18px}.filters.open{z-index:60}.scrim.open{z-index:55}}
 .s-step[data-k="hero"] *{pointer-events:none}.s-step[data-k="hero"] a{pointer-events:auto}   /* 標題的空白處不擋點盤子 */
+
+.near{right:auto;left:16px;bottom:36px}
