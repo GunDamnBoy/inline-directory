@@ -84,6 +84,9 @@ page = page.replace("__DATA__", json.dumps(rows, ensure_ascii=False).replace("</
 for out in ("docs", "site"):  # docs 給 GitHub Pages，site 給本機預覽
     (ROOT / out).mkdir(exist_ok=True)
     (ROOT / out / "index.html").write_text(page, "utf-8")
+for f in ("stage.css", "skin.css", "stage.js", "scene.js", "fallback.jpg", "icon-180.png"):  # 首屏造型與圖示放在 docs，複製一份給本機預覽
+    if (ROOT / "docs" / f).exists():
+        (ROOT / "site" / f).write_bytes((ROOT / "docs" / f).read_bytes())
 print(f"輸出 {len(rows)} 家；排除非台灣 {len(unknown)} 家；下架 {dropped} 家")
 print(f"有 Google 代碼 {sum(1 for x in rows if x['pid'])} 家；有座標 {sum(1 for x in rows if x['lat'] is not None)} 家")
 print(f"未翻譯的類別代碼 {len(unmapped)} 個：{' '.join(sorted(unmapped))}")

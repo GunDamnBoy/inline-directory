@@ -3,13 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14233a">
 <title>inline 訂位名錄</title>
 <meta name="description" content="全台可以用 inline 線上訂位的餐廳，依縣市、類別、獎項篩選，在地圖上找附近的店。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314233a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ffc857' opacity='.25'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%23ffc857'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CclipPath id='c'%3E%3Crect width='64' height='64' rx='14'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 0h64v64H0z' fill='%23ff93a8'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='19.5' fill='none' stroke='%232b4bd8' stroke-width='3'/%3E%3Cg fill='%23e8352e'%3E%3Ccircle cx='26' cy='27.5' r='6.5'/%3E%3Ccircle cx='38.5' cy='29.5' r='6.5'/%3E%3C/g%3E%3Ccircle cx='31' cy='39' r='6.5' fill='%23ffbe0b'/%3E%3C/g%3E%3C/svg%3E"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800;900&family=Noto+Serif+TC:wght@900&family=Bodoni+Moda:opsz,wght@6..96,500&display=swap" rel="stylesheet">
 <style>
 :root{
   --sea:#14233a;      /* 夜海：底色 */
@@ -185,11 +184,16 @@ a{color:inherit}
   .sheet-head,.scrim,.search.top{display:none}
 }
 </style>
+<link rel="stylesheet" href="stage.css?v=1"><link rel="stylesheet" href="skin.css?v=1"><meta name="theme-color" content="#ff93a8">
 </head>
 <body>
-<div class="app" id="app">
+<!-- 2026-12-30 改版：首屏「一桌餐盤」。stage.css、stage.js 是共用鏡頭，scene.js 是造型，skin.css 是下半頁外觀 -->
+<section class="s-stage" aria-label="全台可以訂位的餐廳"><div class="s-view k-hero" id="sview"><canvas role="img" aria-label="一張桌子上擺著二十幾個盤子。一個盤子是一個縣市，大小照家數，盤上一顆珠子是一家餐廳。"></canvas></div>
+<div class="s-steps" id="steps"><div class="s-step" data-k="hero"><div class="s-top"><span class="s-mark">inline 訂位名錄</span><nav id="nav"></nav></div>
+<h2 class="s-h1" id="h1"><span>讀取中</span></h2><div class="s-ld"><p><span id="lead"></span><small id="date"></small></p><div class="s-big"><b class="s-n" id="big">—</b><span id="bigt">家可以線上訂位</span></div></div></div></div></section>
+<div class="app" id="app"><span id="full" style="position:absolute"></span>
   <aside class="panel">
-    <h1 class="title">inline 訂位名錄<small id="lede"></small></h1>
+    <h1 class="title">找餐廳<small id="lede"></small></h1>
 
     <figure class="island" id="island">
       <canvas id="dots" width="400" height="460" aria-label="全台餐廳分布圖，每個光點是一家餐廳"></canvas>
@@ -311,7 +315,7 @@ function renderActive() {
 }
 function resetAll() {
   Object.assign(state, { q: "", city: "", dist: "", award: "" }); state.cats.clear();
-  $("q").value = $("q2").value = ""; $("city").value = ""; $("award").value = ""; fillDist();
+  $("q").value = $("q2").value = ""; $("city").value = ""; $("dist").value = ""; $("award").value = ""; fillDist();
   document.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", "false"));
   apply();
 }
@@ -427,24 +431,23 @@ const island = (() => {
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     ctx.beginPath(); COAST.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
-    ctx.fillStyle = "rgba(36,57,90,.55)"; ctx.fill(); ctx.strokeStyle = "rgba(151,166,189,.22)"; ctx.lineWidth = 1; ctx.stroke();
-    ctx.strokeStyle = "rgba(151,166,189,.35)"; ctx.lineWidth = 1;
+    ctx.fillStyle = "#ffcdd4"; ctx.fill(); ctx.strokeStyle = "rgba(74,10,30,.25)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = "rgba(74,10,30,.4)"; ctx.lineWidth = 1;
     ctx.strokeRect(KBOX.x + .5, KBOX.y + .5, KBOX.w, KBOX.h);
-    ctx.fillStyle = "rgba(151,166,189,.8)"; ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillStyle = "#86495a"; ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
     ctx.fillText("金門", KBOX.x + 4, KBOX.y + KBOX.h + 14);
     ctx.fillText("澎湖", proj(23.57, 119.58)[0] - 12, proj(23.57, 119.58)[1] + 22);
     let dim = [], lit = [];
     for (const p of pts) (p.a > .5 ? lit : dim).push(p);
     ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = "rgba(151,166,189,.30)";
+    ctx.fillStyle = "rgba(74,10,30,.28)";
     for (const p of dim) { ctx.beginPath(); ctx.arc(p.x, p.y, 1, 0, 6.283); ctx.fill(); }
-    ctx.globalCompositeOperation = "lighter";
-    for (const p of lit) { ctx.fillStyle = `rgba(255,190,70,${.06 * p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, 3.4, 0, 6.283); ctx.fill(); }
+    for (const p of lit) { ctx.fillStyle = `rgba(232,53,46,${.07 * p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, 3.4, 0, 6.283); ctx.fill(); }
     ctx.globalCompositeOperation = "source-over";
-    for (const p of lit) { ctx.fillStyle = `rgba(255,212,120,${.85 * p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, 1.15, 0, 6.283); ctx.fill(); }
+    for (const p of lit) { ctx.fillStyle = `rgba(214,36,44,${.9 * p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, 1.15, 0, 6.283); ctx.fill(); }
     if (hl) {
-      ctx.strokeStyle = "#ffc857"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hl.x, hl.y, 7, 0, 6.283); ctx.stroke();
-      ctx.fillStyle = "#fff4d6"; ctx.beginPath(); ctx.arc(hl.x, hl.y, 2.2, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = "#2b4bd8"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hl.x, hl.y, 7, 0, 6.283); ctx.stroke();
+      ctx.fillStyle = "#2b4bd8"; ctx.beginPath(); ctx.arc(hl.x, hl.y, 2.2, 0, 6.283); ctx.fill();
     }
   }
   function animate(now) {
@@ -499,7 +502,7 @@ async function initMap() {
   await loadMaps();
   const { Map: GMap, InfoWindow } = await google.maps.importLibrary("maps");
   ({ AdvancedMarkerElement: AdvMarker } = await google.maps.importLibrary("marker"));
-  map = new GMap($("map"), { center: { lat: 23.75, lng: 120.95 }, zoom: 7, mapId: "DEMO_MAP_ID", colorScheme: "DARK",
+  map = new GMap($("map"), { center: { lat: 23.75, lng: 120.95 }, zoom: 7, mapId: "DEMO_MAP_ID", colorScheme: "LIGHT",
     gestureHandling: "greedy", clickableIcons: false, streetViewControl: false, mapTypeControl: false, fullscreenControl: false });
   map.fitBounds({ south: 21.85, west: 119.4, north: 25.35, east: 122.05 }, 16);
   infoWin = new InfoWindow();
@@ -537,7 +540,7 @@ function setMode(m, go) {
   mode = m; pending = go || null;
   $("app").classList.toggle("mode-map", m === "map");
   $("vList").setAttribute("aria-pressed", m === "list"); $("vMap").setAttribute("aria-pressed", m === "map");
-  if (m === "map") scrollTo({ top: 0 });
+  if (m === "map") $("app").scrollIntoView();   // 首屏在上面，地圖模式要捲到名單區
   render();
 }
 $("near").onclick = () => {
@@ -565,5 +568,8 @@ addEventListener("keydown", e => { if (e.key === "Escape") sheet(false); });
 
 apply();
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="stage.js?v=1"></script>
+<script src="scene.js?v=1"></script>
 </body>
 </html>
